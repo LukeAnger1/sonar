@@ -10,9 +10,10 @@ from typing import Any, Callable, Dict, List, OrderedDict, Union, TYPE_CHECKING
 from urllib.parse import unquote
 import grpc # type: ignore
 from torch import Tensor
-from utils.communication.grpc.grpc_utils import deserialize_model, serialize_model
+from utils.communication.utils.utils import deserialize_model, serialize_model
 import os
 import sys
+from utils.communication.utils.ip_address import get_port, parse_peer_address
 
 grpc_generated_dir = os.path.dirname(os.path.abspath(__file__))
 if grpc_generated_dir not in sys.path:
@@ -36,48 +37,6 @@ MAX_MESSAGE_LENGTH = 200 * 1024 * 1024 # 200MB
 # 5. Not needed for benchmarking but for the system to be robust, we need to implement timeouts and fault tolerance
 # 6. Peer_ids should be indexed by a unique identifier
 # 7. Try to get rid of type: ignore as much as possible
-
-
-def is_port_available(port: int) -> bool:
-    """
-    Check if a port is available for use.
-    """
-    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:  # type: ignore
-        return s.connect_ex(("localhost", port)) != 0  # type: ignore
-
-
-def get_port(rank: int, num_users: int) -> int:
-    """
-    Get the port number for the given rank.
-    """
-    start = 50051
-    while True:
-        port = start + rank
-        if is_port_available(port):
-            return port
-        # if we increment by 1 then it's likely that
-        # the next node will also have the same port number
-        start += num_users
-        if start > 65535:
-            raise Exception(f"No available ports for node {rank}")
-
-
-def parse_peer_address(peer: str) -> str:
-    # Remove 'ipv4:' or 'ipv6:' prefix
-    if peer.startswith(("ipv4:", "ipv6:")):
-        peer = peer.split(":", 1)[1]
-
-    # Handle IPv6 address
-    if peer.startswith("["):
-        # Extract IPv6 address
-        match = re.match(r"\[([^\]]+)\]", peer)
-        if match:
-            return unquote(match.group(1))  # Decode URL-encoded characters
-    else:
-        # Handle IPv4 address or hostname
-        return peer.rsplit(":", 1)[0]  # Remove port number
-    return ""
-
 
 class Servicer(comm_pb2_grpc.CommunicationServerServicer):
     def __init__(self, super_node_host: str):
