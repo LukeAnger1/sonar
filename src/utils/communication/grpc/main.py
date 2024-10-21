@@ -14,10 +14,9 @@ from utils.communication.utils.utils import deserialize_model, serialize_model
 import os
 import sys
 from utils.communication.utils.ip_address import get_port, parse_peer_address
+from utils.communication.utils.file_manager import add_current_file_directory_to_path
 
-grpc_generated_dir = os.path.dirname(os.path.abspath(__file__))
-if grpc_generated_dir not in sys.path:
-    sys.path.append(grpc_generated_dir)
+add_current_file_directory_to_path(__file__)
 
 import comm_pb2 as comm_pb2  # noqa: E402
 import comm_pb2_grpc as comm_pb2_grpc  # noqa: E402
